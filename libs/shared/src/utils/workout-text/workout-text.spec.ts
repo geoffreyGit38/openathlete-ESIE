@@ -133,6 +133,21 @@ describe('targets', () => {
     expect(first('- 10m Z3 HS').targets?.[0].targetValue).toBe(102);
   });
 
+  it('reads ESIE zones I1-I7 as zone numbers, and writes them back', () => {
+    expect(first('- 10m I4', ride).targets).toEqual([
+      { targetType: T.ZONE, targetValue: 203 },
+    ]);
+    const esie = zones.map((zone) =>
+      zone.type === TRAINING_ZONE_TYPE.POWER
+        ? { ...zone, name: `I${zone.index + 1}` }
+        : zone,
+    );
+    const steps = only('- 12m I4', { ...ride, zones: esie });
+    expect(serializeWorkoutText(steps, { ...ride, zones: esie })).toContain(
+      'I4',
+    );
+  });
+
   it('falls back on a zone type the athlete has', () => {
     const onlyHr = zones.filter((z) => z.type === TRAINING_ZONE_TYPE.HEARTRATE);
     expect(

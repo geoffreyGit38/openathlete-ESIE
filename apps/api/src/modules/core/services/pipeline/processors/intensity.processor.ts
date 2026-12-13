@@ -29,17 +29,17 @@ export class IntensityProcessor implements ActivityProcessor {
     athleteId: number,
     type: 'HEARTRATE' | 'POWER',
     sport: string,
-  ): Promise<ZoneRange[]> {
+  ): Promise<(ZoneRange & { name: string })[]> {
     const zones = await this.prisma.trainingZone.findMany({
       where: { athleteId, type },
       include: { values: true },
     });
-    const ranges = zones.flatMap(({ trainingZoneId, values }) => {
+    const ranges = zones.flatMap(({ trainingZoneId, name, values }) => {
       const value =
         values.find(({ sports }) => (sports as string[]).includes(sport)) ??
         values.find(({ sports }) => sports.length === 0);
       return value
-        ? [{ id: trainingZoneId, min: value.min, max: value.max }]
+        ? [{ id: trainingZoneId, name, min: value.min, max: value.max }]
         : [];
     });
     // By threshold, not by creation: the domains split this order

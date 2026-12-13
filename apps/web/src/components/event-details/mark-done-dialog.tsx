@@ -1,3 +1,4 @@
+import { useGetAthleteSettingsQuery } from '@/api/athlete';
 import { useSessionDoneMutation } from '@/api/event';
 import {
   FormProvider,
@@ -37,10 +38,16 @@ type Props = {
  */
 export function MarkDoneDialog({ event, open, onClose }: Props) {
   const mutation = useSessionDoneMutation();
+  // A coach can ask for an RPE on every session (ESIE fork)
+  const { data: settings } = useGetAthleteSettingsQuery(
+    event.athleteId ?? 0,
+    open && !!event.athleteId,
+  );
+  const requireRpe = !!settings?.requireRpe;
   const methods = useForm<MarkSessionDoneDto>({
     resolver: zodResolver(markSessionDoneDtoSchema),
   });
-  const { reset, handleSubmit } = methods;
+  const { reset, handleSubmit, setError } = methods;
 
   useEffect(() => {
     if (!open) return;
@@ -53,13 +60,19 @@ export function MarkDoneDialog({ event, open, onClose }: Props) {
           }
         : {
             duration: event.goalDuration ?? undefined,
-            rpe: event.goalRpe ?? undefined,
+            // When the coach asks for it, the athlete gives their own RPE
+            rpe: requireRpe ? undefined : (event.goalRpe ?? undefined),
             note: '',
           },
     );
-  }, [open, event, reset]);
+  }, [open, event, reset, requireRpe]);
 
-  const submit = handleSubmit((done) =>
+  const submit = handleSubmit((done) => {
+    if (requireRpe && done.rpe == null) {
+      setError('rpe', { message: m.session_mark_done_rpe_required() });
+      toast.error(m.session_mark_done_rpe_required());
+      return;
+    }
     mutation.mutate(
       {
         eventId: event.eventId,
@@ -72,20 +85,26 @@ export function MarkDoneDialog({ event, open, onClose }: Props) {
         },
         onError: () => toast.error(m.session_mark_done_failed()),
       },
-    ),
-  );
+    );
+  });
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{m.session_mark_done()}</DialogTitle>
-          <DialogDescription>{m.session_mark_done_hint()}</DialogDescription>
+          <DialogDescription>
+            {m.session_mark_done_hint_load()}
+          </DialogDescription>
         </DialogHeader>
         <FormProvider methods={methods} onSubmit={submit}>
           <div className="flex flex-col gap-4">
             <RHFDuration name="duration" label={m.duration()} />
-            <RHFRpe name="rpe" label={m.rpe()} compact />
+            <RHFRpe
+              name="rpe"
+              label={requireRpe ? `${m.rpe()} *` : m.rpe()}
+              compact
+            />
             <RHFTextarea name="note" label={m.session_done_note()} />
             <div className="flex justify-end gap-2">
               <Button

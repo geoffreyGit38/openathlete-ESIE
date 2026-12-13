@@ -2,6 +2,7 @@ import { Button } from '@/components/ui/button';
 import { ChoiceChip } from '@/components/ui/choice-chip';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 import { m } from '@/paraglide/messages';
 import { TOOL_LABELS } from '@/utils/coach-tool';
 import { sportTypeLabelMap } from '@/utils/label-map/core/sport-type.label-map';
@@ -20,6 +21,7 @@ import {
   ONBOARDING_SPORTS,
   SPORT_TYPE,
   TARGET_RACE_DISTANCES,
+  TRAINING_GOAL_TEXT_MAX,
   TargetRaceDistance,
   TrainingGoal,
   WEEKLY_TRAINING_HOURS,
@@ -429,13 +431,17 @@ const GOALS: {
 
 export function GoalStep({
   goal,
+  goalText,
   raceDistance,
   raceDate,
   today,
   onGoal,
+  onGoalText,
   onRace,
 }: {
   goal: TrainingGoal | null;
+  goalText: string;
+  onGoalText: (text: string) => void;
   raceDistance: TargetRaceDistance | null;
   raceDate: string;
   /** YYYY-MM-DD, the earliest race date offered */
@@ -459,6 +465,19 @@ export function GoalStep({
             onSelect={() => onGoal(item.goal)}
           />
         ))}
+      </div>
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="onboarding-goal-text">
+          {m.onboarding_goal_text_label()}
+        </Label>
+        <Textarea
+          id="onboarding-goal-text"
+          value={goalText}
+          maxLength={TRAINING_GOAL_TEXT_MAX}
+          rows={2}
+          placeholder={m.onboarding_goal_text_placeholder()}
+          onChange={(event) => onGoalText(event.target.value)}
+        />
       </div>
       {goal === 'RACE' && (
         <motion.div

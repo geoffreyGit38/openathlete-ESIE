@@ -105,6 +105,11 @@ model EventTraining {
   doneDuration      Int?      @map("done_duration")
   doneRpe           Float?    @map("done_rpe")
   doneNote          String?   @map("done_note")
+  /// Set when the athlete answered that they did not do the session (ESIE
+  /// fork). Clears the done fields, and they clear it
+  skippedAt         DateTime? @map("skipped_at")
+  /// Why, in the athlete's words (optional)
+  skipReason        String?   @map("skip_reason")
 
   // relationships
   event             Event          @relation(fields: [eventId], references: [eventId])
@@ -114,6 +119,8 @@ model EventTraining {
   workout           Workout? // structured workout definition
   messageThread     MessageThread? @relation("TrainingCommentThread", fields: [messageThreadId], references: [messageThreadId])
   messageThreadId   Int?           @unique @map("message_thread_message_thread_id")
+  /// Load of a session done without a recording, from its RPE and duration
+  trainingLoadEntries TrainingLoadEntry[]
 
   @@map("event_training")
 }

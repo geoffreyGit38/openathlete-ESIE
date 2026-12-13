@@ -1,5 +1,7 @@
 import { SPORT_TYPE, TRAINING_ZONE_TYPE } from '@openathlete/shared';
 
+import { ESIE_MODEL } from './zone-models.esie';
+
 /** What a zone trains, for its description */
 export type ZoneRole =
   | 'recovery'
@@ -17,6 +19,12 @@ export interface ModelZone {
   role: ZoneRole;
   /** The zone of the five it falls in when zones are merged, 0 to 4 */
   merged: 0 | 1 | 2 | 3 | 4;
+  /** The zone's own name, instead of "Zone {id}" (ESIE: I1…I7) */
+  name?: string;
+  /** Its own description, instead of its role's */
+  label?: () => string;
+  /** Its own colour, instead of one from the grey-to-red scale */
+  color?: string;
 }
 
 export type ZoneModelSport = 'run' | 'bike';
@@ -35,10 +43,17 @@ export interface ZoneModelTable {
    * slowest first. A zone is faster than the factor before it.
    */
   paceLimits?: number[];
+  /**
+   * What the shares are of: the threshold (FTP, threshold heart rate, as
+   * every model but ESIE), maximal aerobic power or maximal heart rate
+   */
+  reference?: 'threshold' | 'pma' | 'hrMax';
+  /** Never merged into five zones: the scale only makes sense whole */
+  whole?: true;
 }
 
 export interface ZoneModel {
-  id: 'friel' | 'coggan' | 'palladino' | 'vance' | 'stryd';
+  id: 'friel' | 'coggan' | 'palladino' | 'vance' | 'stryd' | 'esie';
   author: string;
   source: string;
   tables: ZoneModelTable[];
@@ -201,6 +216,8 @@ export const ZONE_MODELS: ZoneModel[] = [
       },
     ],
   },
+  // The French scale of the ESIE fork
+  ESIE_MODEL,
 ];
 
 const RUNNING = new Set<string>([

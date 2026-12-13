@@ -367,6 +367,8 @@ enum MetricType {
   VO2MAX_CYCLING
   FTP_RUNNING
   FTP_CYCLING
+  /// Maximal aerobic power on the bike, in W: the reference of ESIE zones (ESIE fork)
+  PMA_CYCLING
   VERTICAL_SPEED_AVG
   VERTICAL_SPEED_MAX
   FITNESS_INDEX

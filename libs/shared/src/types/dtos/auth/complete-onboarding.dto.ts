@@ -6,6 +6,7 @@ import {
   practicedSportsSchema,
   targetRaceSchema,
   trainingGoalSchema,
+  trainingGoalTextSchema,
   weeklyTrainingHoursSchema,
 } from './training-profile.dto';
 
@@ -45,6 +46,7 @@ export const completeOnboardingDtoSchema = z.object({
   // Asked since the second onboarding; older apps still send the fields above
   practicedSports: practicedSportsSchema.optional(),
   trainingGoal: trainingGoalSchema.optional(),
+  trainingGoalText: trainingGoalTextSchema.optional(),
   weeklyTrainingHours: weeklyTrainingHoursSchema.optional(),
   coachTeamSize: coachTeamSizeSchema.optional(),
   coachCurrentTool: coachCurrentToolSchema.optional(),

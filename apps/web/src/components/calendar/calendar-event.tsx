@@ -70,6 +70,7 @@ import { useEventClipboard } from './contexts/event-clipboard-context';
 import { useEventContextMenu } from './contexts/event-context-menu-context';
 import { useCalendarContext } from './hooks/use-calendar-context';
 import { SeriesScopeDialog } from './series-scope-dialog';
+import { SessionAnswerButtons } from './session-answer-buttons';
 import { StrengthCardSummary } from './strength-card-summary';
 import { COLORED_BY } from './types/filter';
 import {
@@ -601,6 +602,9 @@ export function CalendarEvent({ event, wrapped, detailed = false }: P) {
                     (item) => commentCounts[item.eventId],
                   )}
                 />
+              )}
+              {!wrapped && !compact && !bulk?.selecting && (
+                <SessionAnswerButtons event={event} />
               )}
               {shownCompliance && (
                 <span className="sr-only">

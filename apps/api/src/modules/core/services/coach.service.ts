@@ -33,6 +33,8 @@ const METRIC_RECENT_DAYS = 7;
 type Totals = {
   plannedSessions: number;
   completedSessions: number;
+  /** Planned sessions the athlete said they did not do (ESIE fork) */
+  skippedSessions: number;
   plannedTime: number;
   completedTime: number;
   completedDistance: number;
@@ -43,6 +45,7 @@ type Totals = {
 const EMPTY_TOTALS: Totals = {
   plannedSessions: 0,
   completedSessions: 0,
+  skippedSessions: 0,
   plannedTime: 0,
   completedTime: 0,
   completedDistance: 0,
@@ -53,6 +56,7 @@ const EMPTY_TOTALS: Totals = {
 const pickTotals = (totals: Totals): CoachPeriodTotalsDto => ({
   plannedSessions: totals.plannedSessions,
   completedSessions: totals.completedSessions,
+  skippedSessions: totals.skippedSessions,
   completedTime: totals.completedTime,
   completedDistance: totals.completedDistance,
 });
@@ -112,7 +116,17 @@ export class CoachService {
         },
         select: {
           athleteId: true,
-          training: { select: { goalDuration: true } },
+          training: {
+            select: {
+              goalDuration: true,
+              // Answered without a recording (ESIE fork)
+              doneAt: true,
+              doneDuration: true,
+              doneRpe: true,
+              skippedAt: true,
+              relatedActivityId: true,
+            },
+          },
         },
       }),
       this.prisma.event.findMany({
@@ -142,6 +156,18 @@ export class CoachService {
       const entry = of(event.athleteId as number);
       entry.plannedSessions += 1;
       entry.plannedTime += event.training?.goalDuration ?? 0;
+      const training = event.training;
+      if (training?.skippedAt) entry.skippedSessions += 1;
+      // Done without a recording: no activity of its own to count it by
+      if (training?.doneAt && training.relatedActivityId === null) {
+        entry.completedSessions += 1;
+        entry.completedTime +=
+          training.doneDuration ?? training.goalDuration ?? 0;
+        if (training.doneRpe != null) {
+          entry.rpeSum += training.doneRpe;
+          entry.rpeCount += 1;
+        }
+      }
     }
     for (const event of activities) {
       const entry = of(event.athleteId as number);
@@ -433,6 +459,7 @@ export class CoachService {
           end: end.toISOString(),
           plannedSessions: own.plannedSessions,
           completedSessions: own.completedSessions,
+          skippedSessions: own.skippedSessions,
           plannedTime: own.plannedTime,
           completedTime: own.completedTime,
           completedDistance: own.completedDistance,

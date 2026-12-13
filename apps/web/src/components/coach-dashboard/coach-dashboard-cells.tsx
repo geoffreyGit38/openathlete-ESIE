@@ -161,6 +161,13 @@ export function ColumnCell({
             </span>
             <ComplianceBadge row={row} />
           </div>
+          {!!row.skippedSessions && (
+            <span className="text-xs text-muted-foreground">
+              {m.coach_dashboard_sessions_skipped({
+                count: row.skippedSessions,
+              })}
+            </span>
+          )}
           {previous && (
             <Delta
               now={row.completedSessions}

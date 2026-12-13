@@ -1,6 +1,7 @@
 import { useGetMyEventsQuery } from '@/api/event';
 import { Calendar } from '@/components/calendar/calendar';
 import { AthleteDashboardHeader } from '@/components/dashboard/athlete-dashboard-header';
+import { AthleteGoalNote } from '@/components/dashboard/athlete-goal-note';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Navigate } from 'react-router-dom';
@@ -53,6 +54,7 @@ export function AthleteCalendarView({ athleteId }: P) {
     <div className="flex h-full w-full flex-col md:p-8">
       {/* The athlete's form and next races, as on their own calendar */}
       {!isMobile && <AthleteDashboardHeader athleteId={athleteId} asCoach />}
+      <AthleteGoalNote athleteId={athleteId} />
       <div className="min-h-0 flex-1">
         <Calendar
           events={data}

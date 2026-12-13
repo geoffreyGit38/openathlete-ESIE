@@ -235,7 +235,8 @@ export function parseTarget(
   if (word === 'ramp' || word === 'rampe') {
     return { parsed: { kind: 'ramp' }, consumed: false };
   }
-  if ((match = word.match(/^z(\d{1,2})(hr|fc|pace|power|w)?$/))) {
+  // Z3, or I3 on the ESIE scale (ESIE fork): the zone of that rank
+  if ((match = word.match(/^[zi](\d{1,2})(hr|fc|pace|power|w)?$/))) {
     const inline = match[2] ? ZONE_TYPE_WORDS[match[2]] : undefined;
     return {
       parsed: {

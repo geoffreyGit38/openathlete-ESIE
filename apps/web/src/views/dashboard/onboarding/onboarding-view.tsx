@@ -356,6 +356,8 @@ export function OnboardingView() {
           dto.acquisitionSource ?? (context.referred ? 'REFERRAL' : undefined),
         acquisition_assistant: snapshotRef.current.answers.assistant,
         training_goal: dto.trainingGoal,
+        // Whether they wrote their goal, never what they wrote
+        has_custom_goal: !!dto.trainingGoalText,
         weekly_training_hours: dto.weeklyTrainingHours,
         coach_team_size: dto.coachTeamSize,
         coach_current_tool: dto.coachCurrentTool,
@@ -586,12 +588,18 @@ export function OnboardingView() {
           body: (
             <GoalStep
               goal={answers.goal}
+              goalText={answers.goalText}
               raceDistance={answers.raceDistance}
               raceDate={answers.raceDate}
               today={today}
+              // With a goal in their own words, a card adds to it: the
+              // athlete moves on with the continue button
               onGoal={(goal) =>
-                goal === 'RACE' ? update({ goal }) : advance({ goal })
+                goal === 'RACE' || answers.goalText.trim()
+                  ? update({ goal })
+                  : advance({ goal })
               }
+              onGoalText={(goalText) => update({ goalText })}
               onRace={({ distance, date }) =>
                 update({
                   ...(distance !== undefined && { raceDistance: distance }),
@@ -618,6 +626,10 @@ export function OnboardingView() {
                   {m.onboarding_race_no_date()}
                 </Button>
               </>
+            ) : answers.goalText.trim() ? (
+              <Button className="h-12 w-full" onClick={() => advance()}>
+                {m.onboarding_continue()}
+              </Button>
             ) : (
               <Button
                 variant="ghost"

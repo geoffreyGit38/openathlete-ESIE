@@ -4,7 +4,9 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 
 import { MetricType } from '@openathlete/database';
 import { UpdateAthleteSettingsDto } from '@openathlete/shared';
@@ -13,11 +15,14 @@ import { CaslAbilityFactory } from 'src/modules/auth';
 import { AuthUser } from 'src/modules/auth/decorators/user.decorator';
 import { PrismaService } from 'src/modules/prisma/services/prisma.service';
 
+import { ZoneReferenceChangedEvent } from '../../../events/zone-reference-changed.event';
+
 @Injectable()
 export class AthleteSettingsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly abilities: CaslAbilityFactory,
+    @Optional() private readonly eventEmitter?: EventEmitter2,
   ) {}
 
   async getSettingsForAthlete(user: AuthUser, athleteId: number) {
@@ -81,8 +86,10 @@ export class AthleteSettingsService {
         requireFeedbackQuestions: dto.requireFeedbackQuestions ?? true,
         ...(pinnedMetrics && { pinnedMetrics }),
         ...(dismissedRecordSuspects && { dismissedRecordSuspects }),
+        ...(dto.zoneSystem !== undefined && { zoneSystem: dto.zoneSystem }),
       },
       update: {
+        ...(dto.zoneSystem !== undefined && { zoneSystem: dto.zoneSystem }),
         ...(dto.requireRpe !== undefined && { requireRpe: dto.requireRpe }),
         ...(dto.requireComment !== undefined && {
           requireComment: dto.requireComment,
@@ -94,6 +101,14 @@ export class AthleteSettingsService {
         ...(dismissedRecordSuspects && { dismissedRecordSuspects }),
       },
     });
+
+    // Turning to ESIE computes the zones from the latest PMA and HR max
+    if (dto.zoneSystem === 'esie') {
+      this.eventEmitter?.emit(
+        ZoneReferenceChangedEvent.SLUG,
+        new ZoneReferenceChangedEvent({ athleteId }),
+      );
+    }
 
     return settings;
   }

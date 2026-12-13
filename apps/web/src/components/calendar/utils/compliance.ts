@@ -15,10 +15,11 @@ export type PlannedEvent = TrainingEvent | CompetitionEvent;
  * - `off`: done, but more than 50% away from the plan;
  * - `missed`: its day is over, no activity is linked and it was not marked
  *   done;
+ * - `skipped`: the athlete said they did not do it (ESIE fork);
  * - `pending`: still to do, today or later.
  */
 export type ComplianceStatus =
-  'complete' | 'partial' | 'off' | 'missed' | 'pending';
+  'complete' | 'partial' | 'off' | 'missed' | 'skipped' | 'pending';
 
 export interface Compliance {
   status: ComplianceStatus;
@@ -45,6 +46,16 @@ export const isMarkedDone = (event: Event): event is TrainingEvent =>
   event.type === EVENT_TYPE.TRAINING &&
   !event.relatedActivity &&
   !!event.doneAt;
+
+/** The athlete said they did not do it, and no activity was linked since */
+export const isMarkedSkipped = (event: Event): event is TrainingEvent =>
+  event.type === EVENT_TYPE.TRAINING &&
+  !event.relatedActivity &&
+  !!event.skippedAt;
+
+/** Answered by the athlete, done or not: nothing left to ask them */
+export const isSessionAnswered = (event: PlannedEvent) =>
+  isSessionDone(event) || isMarkedSkipped(event);
 
 /** Done: an activity is linked, or the athlete marked it done */
 export const isSessionDone = (event: PlannedEvent) =>
@@ -73,6 +84,8 @@ export function getCompliance(
       unrecorded: true,
     };
   }
+
+  if (isMarkedSkipped(event)) return { status: 'skipped' };
 
   if (!activity) {
     // Missed only once the whole local day is over: an evening run still counts
@@ -114,6 +127,7 @@ export const complianceStripClass: Record<ComplianceStatus, string> = {
   partial: 'border-l-yellow-400 dark:border-l-yellow-400',
   off: 'border-l-orange-500 dark:border-l-orange-500',
   missed: 'border-l-red-500 dark:border-l-red-500',
+  skipped: 'border-l-slate-500 dark:border-l-slate-400',
   pending: '',
 };
 
@@ -123,5 +137,6 @@ export const complianceDotClass: Record<ComplianceStatus, string> = {
   partial: 'bg-yellow-400',
   off: 'bg-orange-500',
   missed: 'bg-red-500',
+  skipped: 'bg-slate-500 dark:bg-slate-400',
   pending: 'bg-muted-foreground/40',
 };

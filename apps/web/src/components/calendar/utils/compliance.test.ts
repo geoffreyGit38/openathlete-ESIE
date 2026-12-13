@@ -7,7 +7,7 @@ import {
   TrainingEvent,
 } from '@openathlete/shared';
 
-import { getCompliance, isSessionDone } from './compliance';
+import { getCompliance, isSessionAnswered, isSessionDone } from './compliance';
 
 // Local dates: run with several TZ values in CI
 const MONDAY_MORNING = new Date(2026, 9, 5, 7, 0);
@@ -37,6 +37,15 @@ const training = (fields: Partial<TrainingEvent>) =>
   }) as TrainingEvent;
 
 describe('compliance of a planned session', () => {
+  it('shows a session the athlete said they did not do as skipped', () => {
+    const skipped = training({ skippedAt: MONDAY_EVENING, skipReason: 'Sick' });
+    expect(getCompliance(skipped, MONDAY_EVENING).status).toBe('skipped');
+    expect(getCompliance(skipped, TUESDAY).status).toBe('skipped');
+    expect(isSessionDone(skipped)).toBe(false);
+    expect(isSessionAnswered(skipped)).toBe(true);
+    expect(isSessionAnswered(training({}))).toBe(false);
+  });
+
   it('stays pending until its local day is over', () => {
     expect(getCompliance(training({}), MONDAY_EVENING).status).toBe('pending');
     expect(getCompliance(training({}), TUESDAY).status).toBe('missed');

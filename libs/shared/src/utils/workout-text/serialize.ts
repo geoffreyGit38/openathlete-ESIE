@@ -17,6 +17,7 @@ import {
   roundImperialDistance,
 } from '../units';
 import { zoneForTarget } from '../workout-targets';
+import { isEsieZoneName } from '../zone-systems/esie';
 import { inferChildType, inferTopLevelType } from './infer';
 import { defaultZoneType, isReservedWord } from './parse';
 import { MINUTES_BELOW, parseTarget } from './tokens';
@@ -169,7 +170,9 @@ function formatZone(
     zone.type === defaultZoneType(sport, zones)
       ? ''
       : ` ${ZONE_TYPE_SUFFIX[zone.type]}`;
-  return `Z${zone.index + 1}${suffix}`;
+  // ESIE zones read I1-I7 (ESIE fork)
+  const prefix = isEsieZoneName(zone.name) ? 'I' : 'Z';
+  return `${prefix}${zone.index + 1}${suffix}`;
 }
 
 function formatTarget(

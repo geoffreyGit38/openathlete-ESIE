@@ -25,7 +25,7 @@ describe('zoneModelChoices', () => {
 
   it("offers cycling power Friel's and Coggan's zones", () => {
     expect(authors(TRAINING_ZONE_TYPE.POWER, [SPORT_TYPE.GRAVEL_RIDE])).toEqual(
-      ['friel-bike', 'coggan-bike'],
+      ['friel-bike', 'coggan-bike', 'esie-bike'],
     );
   });
 
@@ -38,7 +38,7 @@ describe('zoneModelChoices', () => {
         SPORT_TYPE.RUNNING,
         SPORT_TYPE.CYCLING,
       ]),
-    ).toEqual(['friel-run', 'friel-bike', 'coggan-bike']);
+    ).toEqual(['friel-run', 'friel-bike', 'coggan-bike', 'esie-bike']);
   });
 
   it('offers pace the running models', () => {
@@ -63,7 +63,7 @@ describe('zoneModelChoices', () => {
   it('offers nothing published for sports no model covers', () => {
     expect(
       authors(TRAINING_ZONE_TYPE.HEARTRATE, [SPORT_TYPE.SWIMMING]),
-    ).toEqual(['friel-run', 'friel-bike', 'coggan-bike']);
+    ).toEqual(['friel-run', 'friel-bike', 'coggan-bike', 'esie-bike']);
     expect(authors(TRAINING_ZONE_TYPE.PACE, [SPORT_TYPE.CYCLING])).toEqual([]);
   });
 });

@@ -7,6 +7,7 @@ export const complianceLabel: Record<ShownComplianceStatus, () => string> = {
   partial: m.calendar_compliance_partial,
   off: m.calendar_compliance_off,
   missed: m.calendar_compliance_missed,
+  skipped: m.calendar_compliance_skipped,
 };
 
 export function complianceRatioLabel({ ratio, metric }: Compliance) {

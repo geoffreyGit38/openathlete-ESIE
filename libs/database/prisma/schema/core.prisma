@@ -35,6 +35,8 @@ model User {
   practicedSports             SportType[]          @default([]) @map("practiced_sports")
   /// What the athlete came for (optional)
   trainingGoal                TrainingGoal?        @map("training_goal")
+  /// What the athlete came for, in their own words (optional, ESIE fork)
+  trainingGoalText            String?              @map("training_goal_text")
   /// Time the athlete can train each week (optional)
   weeklyTrainingHours         WeeklyTrainingHours? @map("weekly_training_hours")
   /// How many athletes the coach follows (optional)

@@ -12,6 +12,8 @@ export * from './metric-category.map';
 export * from './metric-registry';
 export * from './sport-config';
 export * from './time-in-zones';
+// ESIE fork: the ESIE zone scale
+export * from './zone-systems/esie';
 export * from './cycle-colors';
 export * from './provider-import';
 export * from './year-review';

@@ -43,6 +43,11 @@ vi.mock('@/api/event', () => ({
   useSetRelatedActivityMutation: () => link,
   useUnsetRelatedActivityMutation: () => unlink,
   useSessionDoneMutation: () => sessionDone,
+  useSessionSkippedMutation: () => sessionDone,
+}));
+vi.mock('@/api/athlete', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/api/athlete')>()),
+  useGetAthleteSettingsQuery: () => ({ data: undefined }),
 }));
 vi.mock('../calendar/hooks/use-calendar-context', () => ({
   useCalendarContext: () => calendar,

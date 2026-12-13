@@ -100,6 +100,7 @@ export const metricCalculationMap: Record<METRIC_TYPE, MetricCalculation> = {
   [METRIC_TYPE.VO2MAX_CYCLING]: { canAutoCalculate: false },
   [METRIC_TYPE.FTP_RUNNING]: { canAutoCalculate: false },
   [METRIC_TYPE.FTP_CYCLING]: { canAutoCalculate: false },
+  [METRIC_TYPE.PMA_CYCLING]: { canAutoCalculate: false },
   [METRIC_TYPE.VERTICAL_SPEED_AVG]: { canAutoCalculate: false },
   [METRIC_TYPE.VERTICAL_SPEED_MAX]: { canAutoCalculate: false },
   [METRIC_TYPE.FITNESS_INDEX]: { canAutoCalculate: false },

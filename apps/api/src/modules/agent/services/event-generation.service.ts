@@ -61,6 +61,7 @@ export class EventGenerationService {
           select: {
             practicedSports: true,
             trainingGoal: true,
+            trainingGoalText: true,
             weeklyTrainingHours: true,
           },
         },

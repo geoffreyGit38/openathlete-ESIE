@@ -1,3 +1,4 @@
+import { useGetAthleteSettingsQuery } from '@/api/athlete';
 import { useGetLatestMetricsQuery } from '@/api/metric';
 import {
   useGetModeledMetricsQuery,
@@ -105,16 +106,26 @@ export function ThresholdZonesPanel({
 
   const choices = zoneModelChoices(type, sports);
   const [chosenId, setChosenId] = useState<string | null>(null);
+  // The athlete's zone system picks the model first offered (ESIE fork)
+  const { data: settings } = useGetAthleteSettingsQuery(athleteId, open);
+  const preferred =
+    settings?.zoneSystem === 'esie'
+      ? choices.find((item) => item.model.id === 'esie')
+      : choices.find((item) => item.model.id !== 'esie');
   const custom = chosenId === CUSTOM || choices.length === 0;
   const choice = custom
     ? null
-    : (choices.find((item) => choiceId(item) === chosenId) ?? choices[0]);
+    : (choices.find((item) => choiceId(item) === chosenId) ??
+      preferred ??
+      choices[0]);
+  const reference = choice?.table.reference ?? 'threshold';
   const [limits, setLimits] = useState(() =>
     defaultCustomLimits(type, sports).map((share) =>
       String(Math.round(share * 100)),
     ),
   );
-  const hasSubZones = !!choice && choice.table.zones.length !== 5;
+  const hasSubZones =
+    !!choice && !choice.table.whole && choice.table.zones.length !== 5;
   const table = custom
     ? customTable(
         type,
@@ -133,7 +144,7 @@ export function ThresholdZonesPanel({
     enabled: open && usesPower,
   });
   const { data: metrics } = useGetLatestMetricsQuery(athleteId, {
-    enabled: open && usesPower,
+    enabled: open && (usesPower || reference !== 'threshold'),
   });
   const { data: economy } = useGetRunningEconomyQuery(athleteId, {
     enabled: open && isPace,
@@ -160,38 +171,61 @@ export function ThresholdZonesPanel({
         ]
       : []),
   ];
-  const sources: Source[] = powers.flatMap((power) =>
-    (
-      [
-        ['modeled', power.modeled, m.zones_threshold_source_modeled],
-        ['entered', power.entered, m.zones_threshold_source_entered],
-      ] as const
-    ).flatMap(([kind, watts, message]) => {
-      if (!watts || !(watts > 0)) return [];
-      const metric = metricTypeLabelMap[power.type];
-      if (isPower) {
-        return [
+  // ESIE: the athlete's entered PMA or maximal heart rate, nothing modelled
+  const referenceMetric =
+    reference === 'pma'
+      ? METRIC_TYPE.PMA_CYCLING
+      : reference === 'hrMax'
+        ? METRIC_TYPE.HR_MAX
+        : null;
+  const referenceValue = referenceMetric && metrics?.[referenceMetric]?.value;
+  const referenceSources: Source[] =
+    referenceMetric && referenceValue && referenceValue > 0
+      ? [
           {
-            id: `${kind}-${power.type}`,
-            label: message({ metric, value: `${round(watts)} W` }),
-            value: round(watts),
+            id: `entered-${referenceMetric}`,
+            label: m.zones_threshold_source_entered({
+              metric: metricTypeLabelMap[referenceMetric],
+              value: `${round(referenceValue)} ${reference === 'pma' ? 'W' : m.bpm()}`,
+            }),
+            value: round(referenceValue),
           },
-        ];
-      }
-      if (!economy) return [];
-      const pace = powerToPace(watts, economy.value);
-      return [
-        {
-          id: `${kind}-${power.type}`,
-          label: message({
-            metric,
-            value: `${round(watts)} W → ${formatPace(pace * units.paceFactor)}${units.unitSystem === 'IMPERIAL' ? '/mi' : '/km'}`,
-          }),
-          value: pace,
-        },
-      ];
-    }),
-  );
+        ]
+      : [];
+  const sources: Source[] = referenceMetric
+    ? referenceSources
+    : powers.flatMap((power) =>
+        (
+          [
+            ['modeled', power.modeled, m.zones_threshold_source_modeled],
+            ['entered', power.entered, m.zones_threshold_source_entered],
+          ] as const
+        ).flatMap(([kind, watts, message]) => {
+          if (!watts || !(watts > 0)) return [];
+          const metric = metricTypeLabelMap[power.type];
+          if (isPower) {
+            return [
+              {
+                id: `${kind}-${power.type}`,
+                label: message({ metric, value: `${round(watts)} W` }),
+                value: round(watts),
+              },
+            ];
+          }
+          if (!economy) return [];
+          const pace = powerToPace(watts, economy.value);
+          return [
+            {
+              id: `${kind}-${power.type}`,
+              label: message({
+                metric,
+                value: `${round(watts)} W → ${formatPace(pace * units.paceFactor)}${units.unitSystem === 'IMPERIAL' ? '/mi' : '/km'}`,
+              }),
+              value: pace,
+            },
+          ];
+        }),
+      );
 
   const shownValue = (source: Source) =>
     isPace ? formatPace(source.value * units.paceFactor) : String(source.value);
@@ -220,8 +254,8 @@ export function ThresholdZonesPanel({
   const apply = () => {
     if (!valid || !table) return;
     const zones = thresholdZones(type, threshold, table, (zone) => ({
-      name: m.zones_model_zone_name({ id: zone.id }),
-      description: ROLE_LABEL[zone.role](),
+      name: zone.name ?? m.zones_model_zone_name({ id: zone.id }),
+      description: zone.label?.() ?? ROLE_LABEL[zone.role](),
     }));
     if (zones) {
       onApply(zones);
@@ -245,13 +279,21 @@ export function ThresholdZonesPanel({
     );
   }
 
-  const label = isPace
-    ? m.zones_threshold_pace_label({
-        unit: formatSpeedUnit(units.speedUnit('min/km')),
-      })
-    : isPower
-      ? m.zones_threshold_power_label()
-      : m.zones_threshold_hr_label();
+  const label =
+    reference === 'pma'
+      ? m.zones_threshold_pma_label()
+      : reference === 'hrMax'
+        ? m.zones_threshold_hr_max_label()
+        : thresholdLabel();
+  function thresholdLabel() {
+    return isPace
+      ? m.zones_threshold_pace_label({
+          unit: formatSpeedUnit(units.speedUnit('min/km')),
+        })
+      : isPower
+        ? m.zones_threshold_power_label()
+        : m.zones_threshold_hr_label();
+  }
 
   return (
     <div

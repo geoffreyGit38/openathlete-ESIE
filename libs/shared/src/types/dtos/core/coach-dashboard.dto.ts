@@ -106,6 +106,8 @@ export type DashboardMetricType = (typeof DASHBOARD_METRIC_TYPES)[number];
 const periodTotalsSchema = z.object({
   plannedSessions: z.number(),
   completedSessions: z.number(),
+  /** Planned sessions the athlete said they did not do */
+  skippedSessions: z.number().optional(),
   completedTime: z.number(),
   completedDistance: z.number(),
 });
@@ -126,6 +128,8 @@ export const coachDashboardAthleteRowSchema = z.object({
   end: z.string(),
   plannedSessions: z.number(),
   completedSessions: z.number(),
+  /** Planned sessions the athlete said they did not do (ESIE fork) */
+  skippedSessions: z.number().optional(),
   plannedTime: z.number(),
   completedTime: z.number(),
   completedDistance: z.number(),

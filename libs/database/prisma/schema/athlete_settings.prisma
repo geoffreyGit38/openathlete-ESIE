@@ -21,6 +21,10 @@ model AthleteSettings {
   /// Metrics at the top of the metrics page, in the order they were pinned
   pinnedMetrics            MetricType[] @default([HRV_LAST_NIGHT_AVG, HR_REST, SLEEP_DURATION, SLEEP_SCORE, WEIGHT]) @map("pinned_metrics")
 
+  /// The zone system the athlete trains by: 'coggan' or 'esie' (ESIE fork).
+  /// Null keeps OpenAthlete's behaviour. ESIE zones follow PMA and HR max
+  zoneSystem String? @map("zone_system")
+
   /// Activities with suspect records that the athlete vouched for
   dismissedRecordSuspects Int[] @default([]) @map("dismissed_record_suspects")
 

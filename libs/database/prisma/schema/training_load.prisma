@@ -50,8 +50,12 @@ model TrainingLoadEntry {
   // relationships
   calculation   TrainingLoadCalculation @relation(fields: [calculationId], references: [trainingLoadCalculationId], onDelete: Cascade)
   calculationId Int                     @map("calculation_id")
-  activity      EventActivity           @relation(fields: [activityId], references: [eventActivityId], onDelete: Cascade)
-  activityId    Int                     @map("activity_id")
+  /// The recorded activity, or else (ESIE fork) the planned session the
+  /// athlete marked done without a recording: exactly one is set
+  activity      EventActivity?          @relation(fields: [activityId], references: [eventActivityId], onDelete: Cascade)
+  activityId    Int?                    @map("activity_id")
+  training      EventTraining?          @relation(fields: [trainingId], references: [eventTrainingId], onDelete: Cascade)
+  trainingId    Int?                    @map("training_id")
 
   // timestamps
   createdAt DateTime @default(now()) @map("created_at")
@@ -59,7 +63,9 @@ model TrainingLoadEntry {
 
   // indexes
   @@unique([calculationId, activityId]) // One entry per calculation per activity
+  @@unique([calculationId, trainingId])
   @@index([calculationId, date])
   @@index([activityId])
+  @@index([trainingId])
   @@map("training_load_entry")
 }

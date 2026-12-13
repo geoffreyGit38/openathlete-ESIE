@@ -3,6 +3,7 @@ import {
   SPORT_TYPE,
   ZoneRange,
   aerobicDecoupling,
+  esieThreeZoneSplit,
   supportsCyclingAnalysis,
   timeInZones,
 } from '@openathlete/shared';
@@ -50,8 +51,8 @@ function output(
 export function activityIntensity(
   stream: ActivityStream,
   sport: string,
-  zones: ZoneRange[],
-  powerZones: ZoneRange[] = [],
+  zones: (ZoneRange & { name?: string })[],
+  powerZones: (ZoneRange & { name?: string })[] = [],
 ): ActivityIntensity {
   const { heartrate, time } = stream;
   const none = { seconds: [], efficiencyFactor: null, decouplingPercent: null };
@@ -66,7 +67,10 @@ export function activityIntensity(
   const end = Math.min(signal.length, time.length) - 1;
   if (end < 1) return none;
   const sorted = usePower ? powerZones : zones;
-  const split = threeZoneSplit(sorted.length);
+  // ESIE zones split at their own thresholds (ESIE fork)
+  const split =
+    esieThreeZoneSplit(sorted.map((zone) => zone.name)) ??
+    threeZoneSplit(sorted.length);
   const inZones = split
     ? timeInZones(signal, time, sorted, [0, end], (value) => value <= 0)
     : [];

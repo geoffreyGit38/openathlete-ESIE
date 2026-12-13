@@ -58,6 +58,8 @@ export function markDoneInEvents(
           doneDuration: done?.duration ?? null,
           doneRpe: done?.rpe ?? null,
           doneNote: done?.note || null,
+          // Done and not done exclude each other (ESIE fork)
+          ...(done && { skippedAt: null, skipReason: null }),
         }
       : event,
   );

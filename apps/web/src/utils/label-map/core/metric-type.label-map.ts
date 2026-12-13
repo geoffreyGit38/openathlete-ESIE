@@ -72,6 +72,7 @@ export const metricTypeLabelMap: Record<METRIC_TYPE, string> = {
   [METRIC_TYPE.VO2MAX_CYCLING]: m.metric_vo2max_cycling(),
   [METRIC_TYPE.FTP_RUNNING]: m.metric_ftp_running(),
   [METRIC_TYPE.FTP_CYCLING]: m.metric_ftp_cycling(),
+  [METRIC_TYPE.PMA_CYCLING]: m.metric_pma_cycling(),
   [METRIC_TYPE.VERTICAL_SPEED_AVG]: m.metric_vertical_speed_avg(),
   [METRIC_TYPE.VERTICAL_SPEED_MAX]: m.metric_vertical_speed_max(),
   [METRIC_TYPE.FITNESS_INDEX]: m.metric_fitness_index(),

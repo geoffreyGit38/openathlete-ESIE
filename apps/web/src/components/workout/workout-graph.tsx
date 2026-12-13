@@ -40,17 +40,20 @@ const MIN_BAR_HEIGHT = 8; // pixels
 function WarmupCooldownShape({
   segment,
   maxHeight,
+  scale = 5,
   className,
 }: {
   segment: StepSegment;
   maxHeight: number;
+  /** Intensity drawn at full height: 5, or more with 7 zones (ESIE I7) */
+  scale?: number;
   className?: string;
 }) {
   // Calculate height based on intensity (zone level)
   // For warmup/cooldown, the triangle goes from 0 to this height
   const triangleHeight = Math.max(
     MIN_BAR_HEIGHT,
-    (segment.intensity / 5) * maxHeight || MIN_BAR_HEIGHT,
+    (segment.intensity / scale) * maxHeight || MIN_BAR_HEIGHT,
   );
   const width = 100; // Base width for viewBox
   const isWarmup = segment.isWarmup;
@@ -85,12 +88,14 @@ function WarmupCooldownShape({
 function StepBar({
   segment,
   maxHeight,
+  scale = 5,
   metrics,
   zones,
   sport,
 }: {
   segment: StepSegment;
   maxHeight: number;
+  scale?: number;
   metrics?: Record<string, { value: number }>;
   /** The zones of the workout's athlete, undefined while loading */
   zones?: TrainingZone[];
@@ -99,7 +104,7 @@ function StepBar({
   const units = useUnits();
   const height = Math.max(
     MIN_BAR_HEIGHT,
-    (segment.intensity / 5) * maxHeight || MIN_BAR_HEIGHT,
+    (segment.intensity / scale) * maxHeight || MIN_BAR_HEIGHT,
   );
 
   const content = (
@@ -111,6 +116,7 @@ function StepBar({
         <WarmupCooldownShape
           segment={segment}
           maxHeight={maxHeight}
+          scale={scale}
           className="w-full h-full"
         />
       ) : (
@@ -209,6 +215,12 @@ export function WorkoutGraph({
     return flattenSteps(workout.steps, zonesByType, metrics, sport);
   }, [workout.steps, zonesByType, metrics, sport]);
 
+  // Zones past Z5 (ESIE I6-I7) would overflow a scale of 5
+  const scale = useMemo(
+    () => Math.max(5, ...segments.map((segment) => segment.intensity)),
+    [segments],
+  );
+
   const totalDuration = useMemo(() => {
     return (
       segments.reduce(
@@ -242,14 +254,14 @@ export function WorkoutGraph({
     const calculatedMaxHeight = segments.reduce((max, segment) => {
       const height = Math.max(
         MIN_BAR_HEIGHT,
-        (segment.intensity / 5) * maxHeight || MIN_BAR_HEIGHT,
+        (segment.intensity / scale) * maxHeight || MIN_BAR_HEIGHT,
       );
       return Math.max(max, height);
     }, MIN_BAR_HEIGHT);
 
     // Add some padding (py-2 = 8px top + 8px bottom = 16px)
     return calculatedMaxHeight + 16;
-  }, [segments, maxHeight]);
+  }, [segments, maxHeight, scale]);
 
   if (segments.length === 0) {
     return null;
@@ -275,6 +287,7 @@ export function WorkoutGraph({
                 }}
               >
                 <StepBar
+                  scale={scale}
                   segment={segment}
                   maxHeight={maxHeight}
                   metrics={metrics}

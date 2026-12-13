@@ -395,6 +395,8 @@ export class EventTemplateService {
       delete subEntityData.doneDuration;
       delete subEntityData.doneRpe;
       delete subEntityData.doneNote;
+      delete subEntityData.skippedAt;
+      delete subEntityData.skipReason;
     }
 
     const templateWorkout =

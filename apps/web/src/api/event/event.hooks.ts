@@ -432,13 +432,15 @@ export const useDeleteEventMutation = (
   });
 };
 
-type EventsSnapshot = { previousEvents: [QueryKey, Event[] | undefined][] };
+export type EventsSnapshot = {
+  previousEvents: [QueryKey, Event[] | undefined][];
+};
 
 /**
  * Applies a change to every cached list of events at once, and returns them
  * as they were, to roll back if the request fails.
  */
-async function updateCachedEvents(
+export async function updateCachedEvents(
   queryClient: QueryClient,
   update: (events: Event[]) => Event[],
 ): Promise<EventsSnapshot> {
@@ -453,7 +455,7 @@ async function updateCachedEvents(
   return { previousEvents };
 }
 
-function restoreCachedEvents(
+export function restoreCachedEvents(
   queryClient: QueryClient,
   snapshot: EventsSnapshot | undefined,
 ) {

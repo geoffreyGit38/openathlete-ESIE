@@ -54,6 +54,8 @@ export class AccountExportService {
         roles: true,
         onboardingCompleted: true,
         acquisitionSource: true,
+        // The goal the athlete wrote in their own words is theirs to export
+        trainingGoalText: true,
         signupAttribution: true,
         referralCode: true,
         // Who invited the user, by first name like their coaches: never

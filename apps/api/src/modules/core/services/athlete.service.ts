@@ -34,6 +34,8 @@ const ATHLETE_INCLUDES = {
       lastName: true,
       email: true,
       demoOwnerId: true,
+      // Their goal in their own words, for the coach planning for them
+      trainingGoalText: true,
     },
   },
 };

@@ -22,6 +22,7 @@ import {
 } from '@openathlete/shared';
 
 import { HeartRateProfileChangedEvent } from 'src/events';
+import { ZoneReferenceChangedEvent } from 'src/events/zone-reference-changed.event';
 import { CaslAbilityFactory } from 'src/modules/auth';
 import { AuthUser } from 'src/modules/auth/decorators/user.decorator';
 import { PrismaService } from 'src/modules/prisma/services/prisma.service';
@@ -48,6 +49,13 @@ export class MetricService {
       this.eventEmitter?.emit(
         HeartRateProfileChangedEvent.SLUG,
         new HeartRateProfileChangedEvent({ athleteId: metric.athleteId }),
+      );
+    }
+    // ESIE zones follow maximal aerobic power (ESIE fork)
+    if (metric.type === MetricType.PMA_CYCLING) {
+      this.eventEmitter?.emit(
+        ZoneReferenceChangedEvent.SLUG,
+        new ZoneReferenceChangedEvent({ athleteId: metric.athleteId }),
       );
     }
     return metric;

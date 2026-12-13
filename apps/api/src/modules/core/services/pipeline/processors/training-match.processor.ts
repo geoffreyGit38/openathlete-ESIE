@@ -115,6 +115,10 @@ export class TrainingMatchProcessor implements ActivityProcessor {
         relatedActivityId: ctx.eventActivityId,
       },
     });
+    // The recording wins over a load reported without one (ESIE fork)
+    await this.prisma.trainingLoadEntry.deleteMany({
+      where: { trainingId: match.training.eventTrainingId },
+    });
 
     this.logger.log(
       `✓ Activity ${ctx.eventActivityId} automatically linked to training "${match.training.event.name}" (score: ${match.score}%)`,

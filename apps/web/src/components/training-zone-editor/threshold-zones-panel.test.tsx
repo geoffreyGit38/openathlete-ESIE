@@ -26,6 +26,9 @@ vi.mock('@/api/record', () => ({
 vi.mock('@/components/garmin-attribution/garmin-attribution', () => ({
   GarminAttribution: () => <p data-testid="garmin-attribution" />,
 }));
+vi.mock('@/api/athlete', () => ({
+  useGetAthleteSettingsQuery: () => ({ data: undefined }),
+}));
 vi.mock('@/api/metric', () => ({
   useGetLatestMetricsQuery: () => ({ data: data.metrics }),
 }));

@@ -8,6 +8,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
 import { m } from '@/paraglide/messages';
 import { sportTypeLabelMap } from '@/utils/label-map/core/sport-type.label-map';
 import {
@@ -16,6 +17,7 @@ import {
   TEAM_LABELS,
 } from '@/views/dashboard/onboarding/onboarding-labels';
 import { useQueryClient } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 
 import {
@@ -23,6 +25,7 @@ import {
   ONBOARDING_SPORTS,
   SPORT_TYPE,
   TRAINING_GOALS,
+  TRAINING_GOAL_TEXT_MAX,
   TrainingProfileDto,
   WEEKLY_TRAINING_HOURS,
 } from '@openathlete/shared';
@@ -71,6 +74,35 @@ function ProfileSelect<T extends string>({
         ))}
       </SelectContent>
     </Select>
+  );
+}
+
+/** The goal in the athlete's own words, saved when they leave the field */
+function GoalTextField({
+  value,
+  disabled,
+  onSave,
+}: {
+  value: string | null;
+  disabled: boolean;
+  onSave: (text: string) => void;
+}) {
+  const [text, setText] = useState(value ?? '');
+  useEffect(() => setText(value ?? ''), [value]);
+  return (
+    <Textarea
+      id="training-goal-text"
+      value={text}
+      rows={2}
+      maxLength={TRAINING_GOAL_TEXT_MAX}
+      disabled={disabled}
+      placeholder={m.onboarding_goal_text_placeholder()}
+      className="w-full sm:w-72"
+      onChange={(event) => setText(event.target.value)}
+      onBlur={() => {
+        if (text.trim() !== (value ?? '')) onSave(text);
+      }}
+    />
   );
 }
 
@@ -150,6 +182,20 @@ export function TrainingProfileSection() {
                 labels={GOAL_LABELS}
                 disabled={disabled}
                 onChange={(trainingGoal) => save({ trainingGoal })}
+              />
+            </SettingsRow>
+            <SettingsRow
+              title={
+                <label htmlFor="training-goal-text">
+                  {m.settings_training_profile_goal_text()}
+                </label>
+              }
+              description={m.settings_training_profile_goal_text_hint()}
+            >
+              <GoalTextField
+                value={me.trainingGoalText}
+                disabled={disabled}
+                onSave={(trainingGoalText) => save({ trainingGoalText })}
               />
             </SettingsRow>
             <SettingsRow

@@ -55,7 +55,7 @@ export function thresholdZones(
   const count = table.zones.length;
   const zone = (index: number, min: number, max: number) => ({
     ...label(table.zones[index]),
-    color: zoneColor(index, count),
+    color: table.zones[index].color ?? zoneColor(index, count),
     min,
     max,
   });

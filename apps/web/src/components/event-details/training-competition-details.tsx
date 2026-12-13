@@ -26,7 +26,7 @@ import {
 } from '@openathlete/shared';
 
 import { useCalendarContext } from '../calendar/hooks/use-calendar-context';
-import { isMarkedDone } from '../calendar/utils/compliance';
+import { isMarkedDone, isMarkedSkipped } from '../calendar/utils/compliance';
 import { formatCompactDuration } from '../calendar/utils/week-summary';
 import {
   DistanceStat,
@@ -47,6 +47,7 @@ import {
 } from './activity-link-candidates';
 import { CompetitionInfo } from './competition-info';
 import { MarkDoneDialog } from './mark-done-dialog';
+import { SessionSkipSection } from './session-skip-section';
 import { WorkoutZwoDownload } from './workout-zwo-download';
 
 interface P {
@@ -248,7 +249,8 @@ export function TrainingCompetitionDetails({ event }: P) {
                 )}
                 {isTraining &&
                   !event.relatedActivity?.eventId &&
-                  !isMarkedDone(event) && (
+                  !isMarkedDone(event) &&
+                  !isMarkedSkipped(event) && (
                     <Button
                       variant="outline"
                       className="w-full"
@@ -259,6 +261,9 @@ export function TrainingCompetitionDetails({ event }: P) {
                       {m.session_mark_done()}
                     </Button>
                   )}
+                {isTraining && (
+                  <SessionSkipSection event={event as TrainingEvent} />
+                )}
                 {/* Not linked yet: the same day's activities, one click away. */}
                 {!event.relatedActivity?.eventId && sameDay.length > 0 && (
                   <div className="space-y-2" data-link-suggestions>

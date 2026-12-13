@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { ActivityChatNoticeDto, EVENT_TYPE } from '@openathlete/shared';
 
 import { ActivityDetails } from '../event-details/activity-details';
+import { EventDetails } from '../event-details/event-details';
 import { Button } from '../ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../ui/dialog';
 
@@ -27,12 +28,19 @@ export function ActivityChatNotice({
   notice: ActivityChatNoticeDto;
 }) {
   const [open, setOpen] = useState(false);
+  // A planned session answered without a recording (ESIE fork)
+  const isSession =
+    notice.kind === 'SESSION_DONE' || notice.kind === 'SESSION_SKIPPED';
   const heading =
     notice.kind === 'RPE'
       ? m.activity_alert_rpe_updated()
       : notice.kind === 'COMMENT'
         ? m.activity_alert_comment_updated()
-        : m.activity_alert_uploaded();
+        : notice.kind === 'SESSION_DONE'
+          ? m.activity_alert_session_done()
+          : notice.kind === 'SESSION_SKIPPED'
+            ? m.activity_alert_session_skipped()
+            : m.activity_alert_uploaded();
   return (
     <div className="space-y-2">
       <p className="text-xs flex items-center gap-2 opacity-80">
@@ -41,6 +49,9 @@ export function ActivityChatNotice({
       </p>
       <p className="font-medium">{heading}</p>
       <p className="break-words">{notice.eventName}</p>
+      {notice.kind === 'SESSION_DONE' && notice.rpe != null && (
+        <p>{`RPE ${notice.rpe}/10`}</p>
+      )}
       {notice.kind === 'RPE' && (
         <p>
           {notice.rpe == null
@@ -62,7 +73,11 @@ export function ActivityChatNotice({
             <DialogHeader>
               <DialogTitle>{notice.eventName}</DialogTitle>
             </DialogHeader>
-            <NoticeActivity eventId={notice.eventId} />
+            {isSession ? (
+              <EventDetails eventId={notice.eventId} />
+            ) : (
+              <NoticeActivity eventId={notice.eventId} />
+            )}
           </DialogContent>
         </Dialog>
       )}

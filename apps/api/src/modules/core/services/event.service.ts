@@ -60,6 +60,7 @@ import { PrismaService } from 'src/modules/prisma/services/prisma.service';
 import { QueueService } from 'src/modules/queue/queue.service';
 
 import { CoachActivityNoticeEvent } from '../../../events/coach-activity-notice.event';
+import { SessionResponseChangedEvent } from '../../../events/session-response-changed.event';
 import { ProviderExportService } from '../../providers-sync/export.service';
 import { TrainingLoadEstimationService } from '../../queue/services/training-load-estimation.service';
 import { activityToFit, fitFileName } from '../helpers/activity-fit';
@@ -1761,6 +1762,13 @@ export class EventService {
         ? this.prisma.eventCompetition.update(link)
         : this.prisma.eventTraining.update(link),
     ]);
+    // The recording wins over a load reported without one
+    if (event.type === EventType.TRAINING) {
+      this.eventEmitter.emit(
+        SessionResponseChangedEvent.SLUG,
+        new SessionResponseChangedEvent({ eventId }),
+      );
+    }
   }
 
   /**
@@ -1773,7 +1781,17 @@ export class EventService {
     eventId: Event['eventId'],
     dto: MarkSessionDoneDto,
   ): Promise<void> {
-    await this.findTrainingToUpdate(user, eventId);
+    const event = await this.findTrainingToUpdate(user, eventId);
+    // A coach can ask their athletes for an RPE on every session (ESIE fork)
+    if (dto.rpe == null && event.athleteId) {
+      const settings = await this.prisma.athleteSettings.findUnique({
+        where: { athleteId: event.athleteId },
+        select: { requireRpe: true },
+      });
+      if (settings?.requireRpe) {
+        throw new BadRequestException('An RPE is required for this athlete');
+      }
+    }
     await this.prisma.eventTraining.update({
       where: { eventId },
       data: {
@@ -1781,8 +1799,19 @@ export class EventService {
         doneDuration: dto.duration ?? null,
         doneRpe: dto.rpe ?? null,
         doneNote: dto.note || null,
+        skippedAt: null,
+        skipReason: null,
       },
     });
+    this.eventEmitter.emit(
+      SessionResponseChangedEvent.SLUG,
+      new SessionResponseChangedEvent({
+        eventId,
+        actorUserId: user.userId,
+        kind: 'DONE',
+        rpe: dto.rpe == null ? null : Math.round(dto.rpe * 100) / 10,
+      }),
+    );
   }
 
   /** Undoes markSessionDone; a linked activity is left as it is */
@@ -1800,6 +1829,10 @@ export class EventService {
         doneNote: null,
       },
     });
+    this.eventEmitter.emit(
+      SessionResponseChangedEvent.SLUG,
+      new SessionResponseChangedEvent({ eventId }),
+    );
   }
 
   private async findTrainingToUpdate(user: AuthUser, eventId: number) {
@@ -1842,6 +1875,11 @@ export class EventService {
         where: { eventId: eventId },
         data: { relatedActivity: { disconnect: true } },
       });
+      // A session marked done gets its reported load back
+      this.eventEmitter.emit(
+        SessionResponseChangedEvent.SLUG,
+        new SessionResponseChangedEvent({ eventId }),
+      );
     }
   }
 
@@ -1889,6 +1927,8 @@ export class EventService {
       delete subEntityData.doneDuration;
       delete subEntityData.doneRpe;
       delete subEntityData.doneNote;
+      delete subEntityData.skippedAt;
+      delete subEntityData.skipReason;
     }
 
     return this.prisma.event.create({

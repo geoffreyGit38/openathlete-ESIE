@@ -53,6 +53,7 @@ const LEGEND: ShownComplianceStatus[] = [
   'partial',
   'off',
   'missed',
+  'skipped',
 ];
 
 /** What the coloured strips of the cards mean */

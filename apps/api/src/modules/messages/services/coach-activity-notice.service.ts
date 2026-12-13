@@ -10,6 +10,7 @@ import {
 import {
   CoachActivityNoticeEvent,
   CoachActivityNoticeKind,
+  SESSION_NOTICE_KINDS,
 } from '../../../events/coach-activity-notice.event';
 import { AuthUser } from '../../auth/decorators/user.decorator';
 import { PrismaService, PrismaTx } from '../../prisma/services/prisma.service';
@@ -37,41 +38,57 @@ const labels: Record<string, Record<CoachActivityNoticeKind, string>> = {
     ACTIVITY: 'Nueva actividad',
     COMMENT: 'Comentario de la actividad actualizado',
     RPE: 'RPE de la actividad actualizado',
+    SESSION_DONE: 'Sesión hecha sin registro',
+    SESSION_SKIPPED: 'Sesión no hecha',
   },
   EN: {
     ACTIVITY: 'New activity',
     COMMENT: 'Activity comment updated',
     RPE: 'Activity RPE updated',
+    SESSION_DONE: 'Session done without a recording',
+    SESSION_SKIPPED: 'Session not done',
   },
   FR: {
     ACTIVITY: 'Nouvelle activité',
     COMMENT: 'Commentaire de l’activité mis à jour',
     RPE: 'RPE de l’activité mis à jour',
+    SESSION_DONE: 'Séance faite sans enregistrement',
+    SESSION_SKIPPED: 'Séance non réalisée',
   },
   IT: {
     ACTIVITY: 'Nuova attività',
     COMMENT: 'Commento dell’attività aggiornato',
     RPE: 'RPE dell’attività aggiornato',
+    SESSION_DONE: 'Sessione fatta senza registrazione',
+    SESSION_SKIPPED: 'Sessione non fatta',
   },
   PT_BR: {
     ACTIVITY: 'Nova atividade',
     COMMENT: 'Comentário da atividade atualizado',
     RPE: 'RPE da atividade atualizado',
+    SESSION_DONE: 'Sessão feita sem gravação',
+    SESSION_SKIPPED: 'Sessão não feita',
   },
   DE: {
     ACTIVITY: 'Neue Aktivität',
     COMMENT: 'Kommentar zur Aktivität aktualisiert',
     RPE: 'RPE der Aktivität aktualisiert',
+    SESSION_DONE: 'Einheit ohne Aufzeichnung erledigt',
+    SESSION_SKIPPED: 'Einheit nicht gemacht',
   },
   PL: {
     ACTIVITY: 'Nowa aktywność',
     COMMENT: 'Zaktualizowano komentarz do aktywności',
     RPE: 'Zaktualizowano RPE aktywności',
+    SESSION_DONE: 'Trening wykonany bez zapisu',
+    SESSION_SKIPPED: 'Trening niewykonany',
   },
   NL: {
     ACTIVITY: 'Nieuwe activiteit',
     COMMENT: 'Opmerking bij activiteit bijgewerkt',
     RPE: 'RPE van activiteit bijgewerkt',
+    SESSION_DONE: 'Training gedaan zonder opname',
+    SESSION_SKIPPED: 'Training niet gedaan',
   },
 };
 
@@ -151,8 +168,12 @@ export class CoachActivityNoticeService {
         },
       },
     });
-    if (event?.type !== 'ACTIVITY' || !event.athlete || !event.athleteId)
-      return;
+    // Answers for a planned session are about a training, the rest about
+    // a recorded activity
+    const eventType = SESSION_NOTICE_KINDS.includes(payload.kind)
+      ? 'TRAINING'
+      : 'ACTIVITY';
+    if (event?.type !== eventType || !event.athlete || !event.athleteId) return;
     if (
       payload.kind !== 'ACTIVITY' &&
       payload.actorUserId !== event.athlete.userId
@@ -170,7 +191,7 @@ export class CoachActivityNoticeService {
         const current = await tx.event.findFirst({
           where: {
             eventId: payload.eventId,
-            type: 'ACTIVITY',
+            type: eventType,
             athleteId,
             athlete: {
               userId: athleteUserId,
@@ -217,6 +238,9 @@ export class CoachActivityNoticeService {
           COMMENT: settings.notifyComments,
           RPE: settings.notifyRpe,
           ACTIVITY: settings.notifyNewActivities,
+          // Done or not done is what the RPE alert is for without a recording
+          SESSION_DONE: settings.notifyRpe,
+          SESSION_SKIPPED: settings.notifyRpe,
         }[payload.kind];
         const stored = await tx.activityChatNotice.create({
           data: {
@@ -225,7 +249,10 @@ export class CoachActivityNoticeService {
             kind: payload.kind,
             eventId: payload.eventId,
             eventName: current.name,
-            rpe: payload.kind === 'RPE' ? (payload.rpe ?? null) : null,
+            rpe:
+              payload.kind === 'RPE' || payload.kind === 'SESSION_DONE'
+                ? (payload.rpe ?? null)
+                : null,
           },
         });
         if (!enabled) return null; // Remember suppression so retries are not backfilled after enabling.

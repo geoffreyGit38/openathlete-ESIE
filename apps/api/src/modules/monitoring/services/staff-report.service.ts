@@ -259,7 +259,8 @@ export class StaffReportService {
       });
       const byAthlete = new Map<number, number>();
       for (const entry of entries) {
-        const id = entry.activity.event.athleteId;
+        // Filtered on activities: a session's own load has none
+        const id = entry.activity?.event.athleteId ?? null;
         if (id !== null)
           byAthlete.set(id, (byAthlete.get(id) ?? 0) + entry.value);
       }

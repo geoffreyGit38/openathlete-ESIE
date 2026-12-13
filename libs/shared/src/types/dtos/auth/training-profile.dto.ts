@@ -11,6 +11,15 @@ export const TRAINING_GOALS = [
 export const trainingGoalSchema = z.enum(TRAINING_GOALS);
 export type TrainingGoal = z.infer<typeof trainingGoalSchema>;
 
+/** The longest goal an athlete can write in their own words */
+export const TRAINING_GOAL_TEXT_MAX = 300;
+/** The goal in the athlete's own words; an empty text clears it */
+export const trainingGoalTextSchema = z
+  .string()
+  .trim()
+  .max(TRAINING_GOAL_TEXT_MAX)
+  .transform((text) => text || null);
+
 export const WEEKLY_TRAINING_HOURS = [
   'UNDER_3',
   'FROM_3_TO_6',
@@ -111,6 +120,7 @@ export type TargetRaceDto = z.infer<typeof targetRaceSchema>;
 export const trainingProfileSchema = z.object({
   practicedSports: practicedSportsSchema.optional(),
   trainingGoal: trainingGoalSchema.nullable().optional(),
+  trainingGoalText: trainingGoalTextSchema.nullable().optional(),
   weeklyTrainingHours: weeklyTrainingHoursSchema.nullable().optional(),
   coachTeamSize: coachTeamSizeSchema.nullable().optional(),
 });

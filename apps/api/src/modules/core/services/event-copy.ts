@@ -152,6 +152,8 @@ export function copyTo(
       doneDuration: _doneDuration,
       doneRpe: _doneRpe,
       doneNote: _doneNote,
+      skippedAt: _skippedAt,
+      skipReason: _skipReason,
       ...training
     } = event.training;
     if (workout && !target.steps && target.athleteId !== event.athleteId) {

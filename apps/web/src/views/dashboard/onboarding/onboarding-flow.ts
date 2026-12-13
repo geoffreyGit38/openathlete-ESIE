@@ -40,6 +40,8 @@ export interface OnboardingAnswers {
   athleteEmails: string[];
   sports: SPORT_TYPE[];
   goal: TrainingGoal | null;
+  /** The goal in the athlete's own words, with or without a choice */
+  goalText: string;
   raceDistance: TargetRaceDistance | null;
   /** YYYY-MM-DD, empty until chosen */
   raceDate: string;
@@ -83,6 +85,7 @@ export const EMPTY_ANSWERS: OnboardingAnswers = {
   athleteEmails: [],
   sports: [],
   goal: null,
+  goalText: '',
   raceDistance: null,
   raceDate: '',
   hours: null,
@@ -195,6 +198,9 @@ export function toCompleteOnboardingDto(
     ...(athlete && {
       ...(answers.sports.length > 0 && { practicedSports: answers.sports }),
       ...(answers.goal && { trainingGoal: answers.goal }),
+      ...(answers.goalText.trim() && {
+        trainingGoalText: answers.goalText.trim(),
+      }),
       ...(answers.hours && { weeklyTrainingHours: answers.hours }),
       ...(answers.goal === 'RACE' &&
         answers.raceDistance &&

@@ -50,7 +50,8 @@ export function summarizeWeek(
       if (isMarkedDone(event)) totals.duration.done += event.doneDuration || 0;
 
       const { status } = getCompliance(event, now);
-      if (status === 'missed') totals.sessions.missed++;
+      // Not done, whether the athlete said so or not
+      if (status === 'missed' || status === 'skipped') totals.sessions.missed++;
       else if (status === 'pending') totals.sessions.pending++;
       else totals.sessions.done++;
     }
