@@ -96,7 +96,7 @@ describe('GarminProviderService.processNotification', () => {
     importMetricsEnabled: true,
   } as unknown as ProviderAccount;
 
-  function setup(accounts: ProviderAccount[]) {
+  function setup(accounts: ProviderAccount[], mode?: 'ping' | 'push' | 'both') {
     const prisma = {
       providerAccount: {
         findMany: jest.fn().mockResolvedValue(accounts),
@@ -106,7 +106,11 @@ describe('GarminProviderService.processNotification', () => {
       eventActivity: { findMany: jest.fn().mockResolvedValue([]) },
       $transaction: jest.fn(),
     };
-    const config = { get: jest.fn() };
+    const config = {
+      get: jest.fn((key: string) =>
+        key === 'GARMIN_NOTIFICATION_MODE' ? mode : undefined,
+      ),
+    };
     const queue = { addActivityImportJobs: jest.fn() };
     const service = new GarminProviderService(
       prisma as never,
@@ -324,25 +328,80 @@ describe('GarminProviderService.processNotification', () => {
     );
   });
 
-  // GHSA-9g8m-3434-chjh: a body could carry made-up activities
-  it("ignores pushed data: only a pull with the user's token is trusted", async () => {
-    const { service, prisma } = setup([account]);
-
-    await service.processNotification(
-      {
-        summaryType: 'activities',
+  describe('GARMIN_NOTIFICATION_MODE (ESIE fork)', () => {
+    const pushedActivity = {
+      summaryType: 'activities',
+      userId: 'u1',
+      entry: {
         userId: 'u1',
-        entry: {
-          activityId: 1,
-          startTimeInSeconds: 1,
-          activityType: 'RUNNING',
-        },
+        summaryId: '1',
+        activityId: 1,
+        startTimeInSeconds: 1,
+        durationInSeconds: 600,
+        activityType: 'RUNNING',
       },
-      { lastAttempt: false },
+    };
+    const queuedIds = (queue: { addActivityImportJobs: jest.Mock }) =>
+      queue.addActivityImportJobs.mock.calls.flatMap(([, activities]) =>
+        (activities as { externalId: string }[]).map((a) => a.externalId),
+      );
+
+    // GHSA-9g8m-3434-chjh: a body could carry made-up activities
+    it("ping: ignores pushed data, only a pull with the user's token is trusted", async () => {
+      const { service, prisma, queue } = setup([account], 'ping');
+
+      await service.processNotification(pushedActivity, { lastAttempt: false });
+
+      expect(mockedGet).not.toHaveBeenCalled();
+      expect(prisma.$transaction).not.toHaveBeenCalled();
+      expect(queue.addActivityImportJobs).not.toHaveBeenCalled();
+    });
+
+    it.each([undefined, 'both', 'push'] as const)(
+      '%s: saves a pushed activity without pulling',
+      async (mode) => {
+        const { service, queue } = setup([account], mode);
+
+        await service.processNotification(pushedActivity, {
+          lastAttempt: false,
+        });
+
+        expect(mockedGet).not.toHaveBeenCalled();
+        expect(queuedIds(queue)).toEqual(['1']);
+      },
     );
 
-    expect(mockedGet).not.toHaveBeenCalled();
-    expect(prisma.$transaction).not.toHaveBeenCalled();
+    it('push: answers a ping without saving it', async () => {
+      const { service, prisma } = setup([account], 'push');
+      mockedGet.mockResolvedValue({
+        data: [{ summaryId: 'd', calendarDate: '2026-10-27', steps: 1000 }],
+      });
+
+      await service.processNotification(
+        {
+          summaryType: 'dailies',
+          userId: 'u1',
+          callbackURL:
+            'https://apis.garmin.com/wellness-api/rest/dailies?token=t',
+          entry: {},
+        },
+        { lastAttempt: false },
+      );
+
+      expect(mockedGet).toHaveBeenCalledTimes(1);
+      expect(prisma.$transaction).not.toHaveBeenCalled();
+    });
+
+    it('saves nothing pushed for an unknown user', async () => {
+      const { service, queue } = setup([], 'both');
+
+      await service.processNotification(
+        { ...pushedActivity, userId: 'gone' },
+        { lastAttempt: false },
+      );
+
+      expect(queue.addActivityImportJobs).not.toHaveBeenCalled();
+    });
   });
 
   it('refuses callback URLs outside Garmin', async () => {

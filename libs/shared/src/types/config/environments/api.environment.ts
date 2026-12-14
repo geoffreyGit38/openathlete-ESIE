@@ -166,6 +166,13 @@ export const ApiEnvSchema = z
         'Secret path segment of the Garmin webhook URLs, APP_URL/api/provider/garmin/webhook/<secret>; Garmin notifications are refused without it',
       ),
 
+    GARMIN_NOTIFICATION_MODE: z
+      .enum(['ping', 'push', 'both'])
+      .optional()
+      .describe(
+        'Garmin notifications saved, to match the Garmin portal: ping (pulled with the user token), push (data in the body, trusted through GARMIN_WEBHOOK_SECRET) or both. Default: both',
+      ),
+
     // Suunto OAuth (optional)
     SUUNTO_CLIENT_ID: z
       .string()

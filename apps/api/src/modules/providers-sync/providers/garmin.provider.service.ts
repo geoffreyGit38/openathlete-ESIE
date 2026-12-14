@@ -194,7 +194,8 @@ export function formatGarminPermissions(permissions: string[]): string {
 /**
  * Splits a Garmin webhook body into one job per entry. Garmin sends every
  * summary type to its configured URL, as `{ "<summaryType>": [entries] }`,
- * with a callback URL (ping) or the data itself (push, which the job ignores).
+ * with a callback URL (ping) or the data itself (push, saved as sent unless
+ * GARMIN_NOTIFICATION_MODE is ping).
  */
 export function parseGarminNotifications(
   body: unknown,
@@ -868,19 +869,21 @@ export class GarminProviderService
       return;
     }
 
-    // Pushed data is never trusted: only a pull, made with the user's own
-    // token, says what Garmin holds for them
-    if (!callbackURL) {
+    // ESIE fork: GARMIN_NOTIFICATION_MODE follows the Garmin portal. A ping
+    // is pulled with the user's token; a push carries its data, trusted
+    // because the webhook URL holds GARMIN_WEBHOOK_SECRET
+    const mode = this.configService.get('GARMIN_NOTIFICATION_MODE') ?? 'both';
+    if (!callbackURL && mode === 'ping') {
       this.logger.debug(
-        `Garmin ${summaryType} notification without callbackURL ignored: set the summary type to Ping`,
+        `Garmin ${summaryType} push ignored: GARMIN_NOTIFICATION_MODE is ping`,
       );
       return;
     }
-    const summaries = await this.pullSummaries(
-      callbackURL,
-      account,
-      summaryType,
-    );
+    const summaries: Summary[] = callbackURL
+      ? await this.pullSummaries(callbackURL, account, summaryType)
+      : [notification.entry as Summary];
+    // Pulled to answer Garmin, which counts unpulled pings, but not saved
+    if (callbackURL && mode === 'push') return;
 
     if (!account) {
       this.logger.debug(
