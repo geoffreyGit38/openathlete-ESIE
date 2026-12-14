@@ -5,7 +5,8 @@ Ce dépôt est un fork d'[OpenAthlete](https://github.com/openathleteorg/openath
 - le système de zones ESIE (I1 à I7, calculées sur la PMA et la FC max) ;
 - la validation des séances sans enregistrement (« Fait » ou « Pas fait », avec le RPE) ;
 - l'objectif de l'athlète en texte libre ;
-- le recalcul automatique des zones ESIE quand la PMA change.
+- le recalcul automatique des zones ESIE quand la PMA change ;
+- les notifications Garmin en Push, en plus du Ping (voir plus bas).
 
 Le travail se fait sur la branche `esie`. La branche `main` reste une copie d'`upstream/main`.
 
@@ -114,4 +115,27 @@ Les changements ESIE sont faits pour limiter les conflits :
 
 - les migrations ajoutent sans rien supprimer ;
 - le code ESIE est dans des fichiers à part (`apps/api/src/modules/esie`, `libs/shared/src/utils/zone-systems`, `zone-models.esie.ts`…) ;
-- seules de courtes modifications touchent les fichiers d'OpenAthlete.
+- seules de courtes modifications touchent les fichiers d'OpenAthlete, marquées `ESIE fork` (`git grep "ESIE fork"` les liste).
+
+Si un conflit touche une de ces lignes, gardez les deux versions : celle d'OpenAthlete, puis l'appel ESIE. Les tests du dossier `apps/api/src/modules/esie` échouent si une fusion fait disparaître un appel ESIE, et `scripts/verify.sh` les lance.
+
+## Garmin : Ping, Push ou les deux
+
+Le portail développeur Garmin fixe, pour chaque type de données, comment Garmin les envoie :
+
+- en **Ping**, le serveur va chercher les données avec le jeton de l'utilisateur ;
+- en **Push**, les données arrivent directement dans la requête.
+
+OpenAthlete n'accepte que le Ping. Le fork accepte aussi le Push, selon la variable `GARMIN_NOTIFICATION_MODE` :
+
+| Valeur | Ping | Push |
+| --- | --- | --- |
+| `both` (défaut, variable absente) | enregistré | enregistré |
+| `ping` (comportement d'OpenAthlete) | enregistré | ignoré |
+| `push` | récupéré, pas enregistré | enregistré |
+
+En Push, le serveur croit le contenu de la requête. Seul le secret de l'URL du webhook (`GARMIN_WEBHOOK_SECRET`) prouve qu'elle vient de Garmin : ne le montrez pas dans des captures, et régénérez-le (`openssl rand -hex 32`, puis le portail Garmin) s'il a fuité.
+
+Le code est dans `apps/api/src/modules/esie/garmin-notification-mode.ts`. Le fichier d'OpenAthlete `garmin.provider.service.ts` ne contient qu'un appel, dans `processNotification`.
+
+Après un déploiement, une activité manquée se récupère avec **Summary Resender** dans le portail Garmin.

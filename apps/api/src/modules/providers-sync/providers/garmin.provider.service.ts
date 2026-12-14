@@ -56,6 +56,7 @@ import type {
   GarminUserMetricsSummary,
   GarminUserPermissionsChange,
 } from '../../core/types/connector';
+import { esieGarminSummaries } from '../../esie/garmin-notification-mode';
 import { PrismaService } from '../../prisma/services/prisma.service';
 import {
   GarminNotificationJobData,
@@ -194,8 +195,7 @@ export function formatGarminPermissions(permissions: string[]): string {
 /**
  * Splits a Garmin webhook body into one job per entry. Garmin sends every
  * summary type to its configured URL, as `{ "<summaryType>": [entries] }`,
- * with a callback URL (ping) or the data itself (push, saved as sent unless
- * GARMIN_NOTIFICATION_MODE is ping).
+ * with a callback URL (ping) or the data itself (push, which the job ignores).
  */
 export function parseGarminNotifications(
   body: unknown,
@@ -854,7 +854,7 @@ export class GarminProviderService
     notification: GarminNotificationJobData,
     { lastAttempt }: { lastAttempt: boolean },
   ): Promise<void> {
-    const { summaryType, userId, callbackURL } = notification;
+    const { summaryType, userId } = notification;
     const stored = await this.findAccount(userId);
     const account = stored?.status === 'active' ? stored : null;
 
@@ -869,21 +869,13 @@ export class GarminProviderService
       return;
     }
 
-    // ESIE fork: GARMIN_NOTIFICATION_MODE follows the Garmin portal. A ping
-    // is pulled with the user's token; a push carries its data, trusted
-    // because the webhook URL holds GARMIN_WEBHOOK_SECRET
-    const mode = this.configService.get('GARMIN_NOTIFICATION_MODE') ?? 'both';
-    if (!callbackURL && mode === 'ping') {
-      this.logger.debug(
-        `Garmin ${summaryType} push ignored: GARMIN_NOTIFICATION_MODE is ping`,
-      );
-      return;
-    }
-    const summaries: Summary[] = callbackURL
-      ? await this.pullSummaries(callbackURL, account, summaryType)
-      : [notification.entry as Summary];
-    // Pulled to answer Garmin, which counts unpulled pings, but not saved
-    if (callbackURL && mode === 'push') return;
+    // ESIE fork: pings and/or pushes, see modules/esie/garmin-notification-mode
+    const summaries = await esieGarminSummaries(
+      notification,
+      this.configService.get('GARMIN_NOTIFICATION_MODE'),
+      (url) => this.pullSummaries(url, account, summaryType),
+    );
+    if (!summaries) return;
 
     if (!account) {
       this.logger.debug(
